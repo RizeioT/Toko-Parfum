@@ -6,6 +6,8 @@ use App\Models\Category;
 use App\Models\Product;
 use App\Models\User;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
 class DatabaseSeeder extends Seeder
@@ -79,8 +81,28 @@ class DatabaseSeeder extends Seeder
                 'notes' => $notes,
                 'price' => $price,
                 'stock' => $stock,
-                'image' => $slug . '.jpg',
+                'image' => $this->importImage($slug),
             ]);
         }
+    }
+
+    // Kalau ada file bernama <slug>.<ekstensi> di database/seeders/images, salin ke storage dan pakai.
+    // Kalau tidak ada, pakai nama bawaan <slug>.jpg: tampil ilustrasi botol sampai gambarnya ditaruh atau diunggah lewat admin.
+    private function importImage(string $slug): string
+    {
+        $dir = config('shop.seed_images_dir') ?: database_path('seeders/images');
+
+        if (File::isDirectory($dir)) {
+            foreach (File::files($dir) as $file) {
+                if ($file->getFilenameWithoutExtension() === $slug) {
+                    $name = $slug . '.' . strtolower($file->getExtension());
+                    Storage::disk('public')->put('products/' . $name, File::get($file->getPathname()));
+
+                    return $name;
+                }
+            }
+        }
+
+        return $slug . '.jpg';
     }
 }

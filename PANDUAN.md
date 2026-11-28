@@ -98,3 +98,19 @@ php artisan test
 ```
 
 Test memakai database SQLite di memori, jadi database aslimu tidak tersentuh. Butuh ekstensi `pdo_sqlite` (sama seperti langkah awal). Cakupannya: login dan pembatasan percobaan, katalog dan filter, keranjang, checkout (termasuk stok dan pembatalan), akses admin, CRUD admin, dan seeder.
+
+## 9. Menyimpan gambar produk supaya tidak hilang
+
+Gambar yang diunggah lewat admin hanya ada di `storage/app/public/products`. Folder itu tidak ikut ke GitHub, dan database yang diisi ulang (`migrate:fresh --seed`) melupakan nama filenya. Dua perintah berikut mengatasinya:
+
+```
+php artisan products:prune-images
+php artisan products:prune-images --delete
+php artisan products:export-images
+```
+
+- `products:prune-images` menampilkan file di `storage` yang tidak dipakai produk mana pun, dan produk yang file gambarnya belum ada. Tanpa `--delete` tidak ada yang dihapus. Cadangkan folder `products` dulu sebelum memakai `--delete`.
+- `products:export-images` menyalin gambar produk yang sedang terpasang ke `database/seeders/images`, diberi nama sesuai slug produk (misalnya `dior-sauvage-edt-100ml.webp`). Folder itu ikut di-commit ke GitHub.
+- Saat `php artisan migrate:fresh --seed` dijalankan, seeder menyalin gambar dari `database/seeders/images` kembali ke `storage` dan menautkannya ke produk yang sesuai. Jadi gambar pulih sendiri, di komputer mana pun.
+
+Kalau repositori dibuat publik, pastikan semua gambar di folder itu boleh disebarkan (foto sendiri atau berlisensi terbuka).
